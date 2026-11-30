@@ -1,0 +1,15 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { createFaculty, getFacultyById, updateFaculty } from "../../api/facultyApi";
+import Input from "../../components/Input";
+import Button from "../../components/Button";
+
+export default function FacultyForm(){
+ const {id}=useParams(),navigate=useNavigate();
+ const [form,setForm]=useState({name:"",email:"",password:"",phoneNo:"",employeeId:"",department:"",specialization:"",experience:""});
+ const [loading,setLoading]=useState(false),[error,setError]=useState("");
+ useEffect(()=>{if(!id)return;let active=true;getFacultyById(id).then(r=>{if(!active)return;const d=r.data?.data||{};setForm({name:d.name||"",email:d.email||"",password:"",phoneNo:d.phoneNo??"",employeeId:d.employeeId||"",department:d.department||"",specialization:d.specialization||"",experience:d.experience??""})}).catch(e=>{if(active)setError(e.response?.data?.message||"Unable to load faculty")});return()=>{active=false}},[id]);
+ const submit=async(e)=>{e.preventDefault();setLoading(true);setError("");try{const payload={name:form.name,email:form.email,phoneNo:Number(form.phoneNo),employeeId:form.employeeId,department:form.department,specialization:form.specialization,experience:Number(form.experience)};if(form.password)payload.password=form.password;if(id)await updateFaculty(id,payload);else await createFaculty(payload);navigate("/admin/faculty")}catch(e){setError(e.response?.data?.message||"Unable to save faculty")}finally{setLoading(false)}};
+ const set=(key)=>(e)=>setForm({...form,[key]:e.target.value});
+ return <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6"><h1 className="mb-6 text-2xl font-bold">{id?"Edit faculty":"Create faculty"}</h1>{error&&<p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}<form onSubmit={submit} className="grid gap-4 sm:grid-cols-2"><Input label="Name" required value={form.name||""} onChange={set("name")}/><Input label="Email" type="email" required value={form.email||""} onChange={set("email")}/><Input label="Password" type="password" required={!id} minLength={form.password?6:undefined} value={form.password||""} onChange={set("password")}/><Input label="Phone" type="tel" required value={form.phoneNo??""} onChange={set("phoneNo")}/><Input label="Employee ID" required value={form.employeeId||""} onChange={set("employeeId")}/><Input label="Department" required value={form.department||""} onChange={set("department")}/><Input label="Specialization" required value={form.specialization||""} onChange={set("specialization")}/><Input label="Experience (years)" type="number" min="0" required value={form.experience??""} onChange={set("experience")}/><div className="sm:col-span-2 flex gap-2"><Button type="submit" disabled={loading}>{loading?"Saving...":"Save"}</Button><Button variant="secondary" onClick={()=>navigate(-1)}>Cancel</Button></div></form></div>
+}

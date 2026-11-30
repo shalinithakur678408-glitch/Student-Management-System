@@ -1,0 +1,22 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { createCourse, getCourseById, updateCourse } from "../../api/courseApi";
+import { getAllFaculty } from "../../api/facultyApi";
+import { useAuth } from "../../context/AuthContext";
+import Input from "../../components/Input";
+import Button from "../../components/Button";
+
+export default function CourseForm(){
+ const {id}=useParams(),navigate=useNavigate(),{user}=useAuth();
+ const [form,setForm]=useState({courseCode:"",courseName:"",semester:"",department:"",description:"",instructor:"",maxStudents:"",startDate:"",endDate:""});
+ const [faculty,setFaculty]=useState([]),[loading,setLoading]=useState(false),[error,setError]=useState("");
+ useEffect(()=>{
+  Promise.all([getAllFaculty(),id?getCourseById(id):Promise.resolve(null)]).then(([fr,cr])=>{
+   setFaculty(fr.data?.data||[]);
+   if(cr){const d=cr.data?.data||{};setForm({courseCode:d.courseCode||"",courseName:d.courseName||"",semester:d.semester??"",department:d.department?._id||d.department||"",description:d.description||"",instructor:d.instructor?._id||d.instructor||"",startDate:d.startDate?.slice(0,10)||"",endDate:d.endDate?.slice(0,10)||"",maxStudents:d.maxStudents??""})}
+  }).catch(e=>setError(e.response?.data?.message||"Unable to load course"));
+ },[id]);
+ const submit=async(e)=>{e.preventDefault();setLoading(true);setError("");try{const payload={courseCode:form.courseCode,courseName:form.courseName,description:form.description,department:form.department,semester:Number(form.semester),maxStudents:form.maxStudents?Number(form.maxStudents):undefined,instructor:form.instructor||user?._id||null,startDate:form.startDate||null,endDate:form.endDate||null};if(id)await updateCourse(id,payload);else await createCourse(payload);navigate(user?.role==="Admin"?"/admin/courses":"/faculty/courses")}catch(e){setError(e.response?.data?.message||"Unable to save course")}finally{setLoading(false)}};
+ const set=(key)=>(e)=>setForm({...form,[key]:e.target.value});
+ return <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6"><h1 className="mb-6 text-2xl font-bold">{id?"Edit course":"Create course"}</h1>{error&&<p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}<form onSubmit={submit} className="grid gap-4 sm:grid-cols-2"><Input label="Course code" required value={form.courseCode||""} onChange={set("courseCode")}/><Input label="Course name" required value={form.courseName||""} onChange={set("courseName")}/><Input label="Semester" type="number" min="1" max="16" required value={form.semester||""} onChange={set("semester")}/><label className="block"><span className="mb-1.5 block text-sm font-medium">Department / Faculty</span><select required value={form.department||""} onChange={set("department")} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"><option value="">Select department</option>{faculty.map((f)=><option key={f._id} value={f._id}>{f.name} - {f.department}</option>)}</select></label>{user.role==="Admin"&&<label className="block"><span className="mb-1.5 block text-sm font-medium">Instructor</span><select value={form.instructor||""} onChange={set("instructor")} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"><option value="">Select instructor</option>{faculty.map((f)=><option key={f._id} value={f._id}>{f.name}</option>)}</select></label>}<Input label="Maximum students" type="number" min="1" value={form.maxStudents||""} onChange={set("maxStudents")}/><Input label="Start date" type="date" value={form.startDate||""} onChange={set("startDate")}/><Input label="End date" type="date" value={form.endDate||""} onChange={set("endDate")}/><label className="block sm:col-span-2"><span className="mb-1.5 block text-sm font-medium">Description</span><textarea required value={form.description||""} onChange={set("description")} className="min-h-24 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></label><div className="sm:col-span-2 flex gap-2"><Button type="submit" disabled={loading}>{loading?"Saving...":"Save"}</Button><Button variant="secondary" onClick={()=>navigate(-1)}>Cancel</Button></div></form></div>
+}
