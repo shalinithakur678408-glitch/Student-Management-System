@@ -13,8 +13,9 @@ app.use(express.json());
 
 app.use(cors({
     origin: [
-        /^http:\/\/localhost:\d+$/,
-        /^http:\/\/127\.0\.0\.1:\d+$/
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://student-management-system-kappa-navy.vercel.app"
     ],
     credentials: true
 }));
@@ -34,34 +35,25 @@ app.use('/api', studentRoutes);
 app.use('/api', facultyRoutes);
 app.use('/api', courseRoutes);
 
-// MongoDB Connection String
+// MongoDB Connection
 const mongoURI = process.env.MONGODB_URI;
 
-// Debugging (password reveal nahi hoga)
-console.log("URI exists:", !!mongoURI);
-console.log(
-    "URI starts correctly:",
-    mongoURI?.startsWith("mongodb+srv://")
-);
-console.log("URI length:", mongoURI?.length);
-
-// MongoDB Connection
 if (!mongoURI) {
     console.log("MongoDB URI is missing in .env file");
     process.exit(1);
 }
 
+// MongoDB Connection
 mongoose.connect(mongoURI)
     .then(() => {
         console.log("Database Connected Successfully");
 
-        app.listen(3000, () => {
-            console.log("Server is running on port 3000");
+        const PORT = process.env.PORT || 3000;
+
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
         });
     })
     .catch((error) => {
-        console.log(
-            "Mongoose Connection Failed:",
-            error.message
-        );
+        console.log("Mongoose Connection Failed:", error.message);
     });
