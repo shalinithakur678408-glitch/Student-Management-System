@@ -43,7 +43,6 @@ if (!mongoURI) {
     process.exit(1);
 }
 
-// MongoDB Connection
 mongoose.connect(mongoURI)
     .then(() => {
         console.log("Database Connected Successfully");
